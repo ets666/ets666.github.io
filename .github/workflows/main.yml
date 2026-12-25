@@ -1,0 +1,56 @@
+name: Update Random Jobs
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '1 1,3,5,7,9,11,13,15,17,19,21,23 * * *'
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Fetch APIs
+        run: |
+          mkdir -p ./api/random_jobs
+          mkdir -p ./api/random_jobs_ats
+          mkdir -p ./api/jobsync
+          mkdir -p ./api/jobsync_ats
+
+          curl -L --fail --silent --show-error \
+            ${{ secrets.RANDOM_JOBS_API_URL }} \
+            -o ./api/random_jobs/index.html
+
+          curl -L --fail --silent --show-error \
+            ${{ secrets.RANDOM_JOBS_ATS_API_URL }} \
+            -o ./api/random_jobs_ats/index.html
+
+          curl -L --fail --silent --show-error \
+            ${{ secrets.JOBSYNC_API_URL }} \
+            -o ./api/jobsync/index.html
+
+          curl -L --fail --silent --show-error \
+            ${{ secrets.JOBSYNC_ATS_API_URL }} \
+            -o ./api/jobsync_ats/index.html
+
+      - name: Commit and Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add ./api/
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Random Jobs"
+            git push origin master
+          else
+            echo "No changes detected."
+          fi
